@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dinuka Karunathilaka | Unity Game Developer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0d0d0d;
+            --bg-secondary: #1a1a1a;
+            --text-primary: #e8e8e8;
+            --text-secondary: #8a8a8a;
+            --accent: #00ff88;
+            --accent-dim: rgba(0, 255, 136, 0.15);
+            --border: #2a2a2a;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* Subtle noise texture */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        /* Minimal grid lines */
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(var(--border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 100px 100px;
+            opacity: 0.3;
+            pointer-events: none;
+            animation: gridDrift 20s ease-in-out infinite;
+        }
+
+        @keyframes gridDrift {
+            0%, 100% {
+                transform: translate(0, 0);
+            }
+            50% {
+                transform: translate(10px, 10px);
+            }
+        }
+
+        /* Floating dots */
+        .floating-dot {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 50%;
+            opacity: 0;
+            pointer-events: none;
+            animation: float 8s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.3;
+            }
+            90% {
+                opacity: 0.3;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(50px);
+                opacity: 0;
+            }
+        }
+
+        /* Main container */
+        .container {
+            position: relative;
+            z-index: 10;
+            width: 90%;
+            max-width: 480px;
+            animation: fadeIn 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes fadeIn {
+            0% {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Header section */
+        .header {
+            margin-bottom: 3rem;
+            border-left: 2px solid var(--accent);
+            padding-left: 1.5rem;
+        }
+
+        .terminal-prompt {
+            font-family: 'Space Mono', monospace;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            margin-bottom: 0.5rem;
+            letter-spacing: 0.05em;
+        }
+
+        .name {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .title {
+            font-size: 0.9rem;
+            color: var(--accent);
+            font-weight: 300;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        /* Stats bar */
+        .stats {
+            display: flex;
+            gap: 2rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .stat {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.05em;
+        }
+
+        .stat-value {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* Links section */
+        .links {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .link-item {
+            position: relative;
+            text-decoration: none;
+            color: var(--text-primary);
+            padding: 1.5rem 1.8rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            overflow: hidden;
+            opacity: 0;
+            animation: slideIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .link-item:nth-child(1) { animation-delay: 0.2s; }
+        .link-item:nth-child(2) { animation-delay: 0.3s; }
+        .link-item:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes slideIn {
+            0% {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .link-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 0;
+            height: 100%;
+            background: var(--accent-dim);
+            transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .link-item:hover::before {
+            width: 100%;
+        }
+
+        .link-item:hover {
+            border-color: var(--accent);
+            transform: translateX(8px);
+        }
+
+        .link-content {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .link-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .link-item:hover .link-icon {
+            border-color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        .link-text {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .link-label {
+            font-size: 0.95rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+
+        .link-description {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+
+        .link-arrow {
+            position: relative;
+            z-index: 1;
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .link-item:hover .link-arrow {
+            color: var(--accent);
+            transform: translateX(4px);
+        }
+
+        /* Footer terminal */
+        .footer {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 14px;
+            background: var(--accent);
+            margin-left: 4px;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .name {
+                font-size: 1.5rem;
+            }
+            
+            .title {
+                font-size: 0.8rem;
+            }
+
+            .stats {
+                gap: 1rem;
+            }
+            
+            .link-item {
+                padding: 1.2rem 1.5rem;
+            }
+
+            .link-label {
+                font-size: 0.85rem;
+            }
+
+            .footer {
+                flex-direction: column;
+                gap: 0.5rem;
+                align-items: flex-start;
+            }
+        }
+
+        /* Accent line */
+        .accent-line {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, 
+                transparent, 
+                var(--accent), 
+                transparent
+            );
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-overlay"></div>
+    <div class="accent-line"></div>
+
+    <!-- Floating dots -->
+    <div class="floating-dot" style="left: 10%; animation-delay: 0s; animation-duration: 8s;"></div>
+    <div class="floating-dot" style="left: 30%; animation-delay: 2s; animation-duration: 10s;"></div>
+    <div class="floating-dot" style="left: 50%; animation-delay: 4s; animation-duration: 9s;"></div>
+    <div class="floating-dot" style="left: 70%; animation-delay: 1s; animation-duration: 11s;"></div>
+    <div class="floating-dot" style="left: 85%; animation-delay: 3s; animation-duration: 7s;"></div>
+
+    <div class="container">
+        <div class="header">
+            <div class="terminal-prompt">~/portfolio $</div>
+            <h1 class="name">Dinuka Karunathilaka</h1>
+            <p class="title">Unity Game Developer</p>
+            <div class="stats">
+                <div class="stat">STATUS: <span class="stat-value">ACTIVE</span></div>
+                <div class="stat">ROLE: <span class="stat-value">DEVELOPER</span></div>
+            </div>
+        </div>
+
+        <div class="links">
+            <a href="https://www.linkedin.com/in/dinuka-karunathilaka" target="_blank" rel="noopener noreferrer" class="link-item">
+                <div class="link-content">
+                    <div class="link-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
+                            <rect x="2" y="9" width="4" height="12"></rect>
+                            <circle cx="4" cy="4" r="2"></circle>
+                        </svg>
+                    </div>
+                    <div class="link-text">
+                        <div class="link-label">LinkedIn</div>
+                        <div class="link-description">Professional network</div>
+                    </div>
+                </div>
+                <div class="link-arrow">→</div>
+            </a>
+
+            <a href="https://www.facebook.com/dinuka.karunathilaka" target="_blank" rel="noopener noreferrer" class="link-item">
+                <div class="link-content">
+                    <div class="link-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+                        </svg>
+                    </div>
+                    <div class="link-text">
+                        <div class="link-label">Facebook</div>
+                        <div class="link-description">Social profile</div>
+                    </div>
+                </div>
+                <div class="link-arrow">→</div>
+            </a>
+
+            <a href="https://dinuka.itch.io" target="_blank" rel="noopener noreferrer" class="link-item">
+                <div class="link-content">
+                    <div class="link-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="9" y1="9" x2="15" y2="15"></line>
+                            <line x1="15" y1="9" x2="9" y2="15"></line>
+                        </svg>
+                    </div>
+                    <div class="link-text">
+                        <div class="link-label">itch.io</div>
+                        <div class="link-description">Game portfolio</div>
+                    </div>
+                </div>
+                <div class="link-arrow">→</div>
+            </a>
+        </div>
+
+        <div class="footer">
+            <div>© 2026 Dinuka Karunathilaka</div>
+            <div>ready<span class="cursor"></span></div>
+        </div>
+    </div>
+
+    <script>
+        // Smooth hover effects
+        const links = document.querySelectorAll('.link-item');
+        
+        links.forEach(link => {
+            link.addEventListener('mouseenter', function() {
+                this.style.transition = 'all 0.4s cubic-bezier(0.22, 1, 0.36, 1)';
+            });
+        });
+
+        // Add subtle parallax to grid
+        document.addEventListener('mousemove', (e) => {
+            const grid = document.querySelector('.grid-overlay');
+            const x = (e.clientX / window.innerWidth - 0.5) * 10;
+            const y = (e.clientY / window.innerHeight - 0.5) * 10;
+            grid.style.transform = `translate(${x}px, ${y}px)`;
+        });
+    </script>
+</body>
+</html>
